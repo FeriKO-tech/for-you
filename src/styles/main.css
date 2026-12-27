@@ -1,0 +1,753 @@
+:root {
+  --bg-obsidian: #060208;
+  --text-pearl: #ffffff;
+  --text-champagne: #ffe8c8;
+  --text-soft: rgba(255, 242, 246, 0.86);
+  --text-whisper: rgba(255, 234, 242, 0.72);
+  --rose-gold: #ff8fab;
+  --champagne-gold: #ffd9a8;
+  --ruby-accent: #ff1e56;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-obsidian);
+  color: var(--text-pearl);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+.app-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  touch-action: none;
+}
+
+.vignette-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(6, 2, 8, 0) 48%,
+    rgba(5, 2, 7, 0.38) 82%,
+    rgba(3, 1, 5, 0.78) 100%
+  );
+}
+
+/* ============================================================================
+   ВЕРХНИЙ HUD: ЖИВОЙ ПРОСТРАНСТВЕННЫЙ СКАНЕР ЯЗЫКОВ + ЗВУК
+   ============================================================================ */
+.top-bar {
+  position: absolute;
+  top: calc(14px + var(--safe-top));
+  left: calc(16px + var(--safe-left));
+  right: calc(16px + var(--safe-right));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.lang-spotlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(8, 3, 11, 0.78);
+  border: 1px solid rgba(255, 219, 182, 0.24);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  max-width: calc(100% - 58px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.lang-spotlight[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.spotlight-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--champagne-gold);
+  box-shadow: 0 0 10px rgba(255, 217, 168, 0.9);
+}
+
+.spotlight-lang {
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
+.spotlight-sep {
+  color: rgba(255, 255, 255, 0.32);
+  font-size: 0.8rem;
+}
+
+.spotlight-phrase {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.05rem;
+  color: #ffffff;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.spotlight-phrase.is-switching {
+  opacity: 0.25;
+  transform: translateY(3px);
+}
+
+.icon-pill {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 228, 238, 0.22);
+  background: rgba(10, 3, 13, 0.76);
+  color: rgba(255, 246, 250, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.94);
+  pointer-events: none;
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.icon-pill[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.icon-pill:hover {
+  border-color: rgba(255, 214, 175, 0.48);
+  background: rgba(28, 8, 22, 0.88);
+}
+
+.icon-pill:active {
+  transform: scale(0.92);
+}
+
+.icon-sound {
+  width: 17px;
+  height: 17px;
+}
+
+.icon-pill[aria-pressed='false'] .icon-sound--off {
+  display: none;
+}
+
+.icon-pill[aria-pressed='true'] .icon-sound--on {
+  display: none;
+}
+
+.icon-pill[aria-pressed='true'] {
+  color: rgba(255, 215, 228, 0.48);
+}
+
+/* Общие слои актов */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(22px + var(--safe-top)) calc(18px + var(--safe-right))
+    calc(22px + var(--safe-bottom)) calc(18px + var(--safe-left));
+  pointer-events: none;
+}
+
+/* ============================================================================
+   АКТ 1: КИНЕМАТОГРАФИЧНЫЙ ПОРТАЛ ВХОДА
+   ============================================================================ */
+.layer--intro {
+  z-index: 20;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  max-width: 460px;
+  text-align: center;
+}
+
+.intro-greeting {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.7rem, 5vw, 2.45rem);
+  line-height: 1.24;
+  letter-spacing: 0.012em;
+  color: #ffffff;
+  text-shadow:
+    0 2px 14px rgba(4, 1, 6, 0.95),
+    0 8px 34px rgba(255, 45, 105, 0.28);
+  padding: 0 12px;
+}
+
+.intro-greeting .recipient-accent {
+  font-style: italic;
+  font-weight: 600;
+  background: linear-gradient(135deg, #fffdf9 0%, #ffe0b8 48%, #ff9ebb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.unlock-ring-btn {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  color: var(--text-pearl);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.unlock-ring-btn.is-holding {
+  transform: scale(0.94);
+}
+
+.unlock-halo {
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 70, 125, 0.24) 0%,
+    rgba(18, 4, 14, 0.65) 60%,
+    rgba(6, 2, 8, 0) 76%
+  );
+  animation: haloBreathe 3.2s ease-in-out infinite;
+}
+
+.unlock-pulse-wave {
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 204, 184, 0.28);
+  animation: ringRipple 3s cubic-bezier(0.18, 0.72, 0.32, 1) infinite;
+}
+
+@keyframes haloBreathe {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes ringRipple {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.34);
+    opacity: 0;
+  }
+}
+
+.unlock-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.ring-track {
+  fill: rgba(7, 2, 10, 0.55);
+  stroke: rgba(255, 234, 242, 0.24);
+  stroke-width: 1.3;
+}
+
+.ring-ambient {
+  fill: none;
+  stroke: rgba(255, 214, 180, 0.16);
+  stroke-width: 0.9;
+  stroke-dasharray: 2 5;
+}
+
+.ring-progress {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 402.124;
+  stroke-dashoffset: 402.124;
+  filter: drop-shadow(0 0 6px rgba(255, 160, 190, 0.75));
+}
+
+.unlock-core {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 228, 210, 0.28);
+  background: radial-gradient(
+    circle at 50% 35%,
+    rgba(255, 168, 196, 0.22),
+    rgba(10, 3, 12, 0.86)
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 26px rgba(255, 45, 105, 0.28);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.unlock-ring-btn.is-holding .unlock-core {
+  transform: scale(1.12);
+  border-color: rgba(255, 232, 198, 0.75);
+  box-shadow: 0 0 38px rgba(255, 140, 175, 0.6);
+}
+
+.unlock-heart-mark {
+  width: 22px;
+  height: 22px;
+  color: #fff8fa;
+  animation: heartIconPulse 2.1s ease-in-out infinite;
+}
+
+@keyframes heartIconPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  16% {
+    transform: scale(1.12);
+  }
+  30% {
+    transform: scale(0.99);
+  }
+  44% {
+    transform: scale(1.08);
+  }
+}
+
+.unlock-hint {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-whisper);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(7, 2, 10, 0.62);
+  border: 1px solid rgba(255, 230, 240, 0.1);
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.layer--intro.is-holding .unlock-hint {
+  color: #ffffff;
+  border-color: rgba(255, 214, 180, 0.35);
+}
+
+/* ============================================================================
+   АКТ 2: ИНТЕРАКТИВНЫЙ 3D-МОРФИНГ И HUD
+   ============================================================================ */
+.layer--hud {
+  justify-content: flex-end;
+  z-index: 15;
+}
+
+.hud-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: clamp(2px, 1.4vh, 14px);
+}
+
+.gesture-hint {
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 238, 244, 0.72);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  text-align: center;
+}
+
+/* Переключатель 3D-созвездий (Сердце / Галактика / Бесконечность) */
+.mode-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(9, 3, 12, 0.82);
+  border: 1px solid rgba(255, 224, 236, 0.18);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+.mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 236, 243, 0.65);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 8px 15px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 0.28s ease,
+    background-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.2s ease;
+}
+
+.mode-btn:hover {
+  color: #ffffff;
+}
+
+.mode-btn.is-active {
+  color: #09020b;
+  background: linear-gradient(135deg, #fff6eb 0%, #ffd6b0 52%, #ff9ebb 100%);
+  box-shadow: 0 4px 16px rgba(255, 145, 180, 0.38);
+}
+
+.mode-btn:active {
+  transform: scale(0.95);
+}
+
+/* Кнопки-пилюли с высоким контрастом */
+.glass-pill {
+  position: relative;
+  overflow: hidden;
+  appearance: none;
+  border: 1px solid rgba(255, 226, 236, 0.26);
+  border-radius: 999px;
+  padding: 12px 26px;
+  background: linear-gradient(
+    135deg,
+    rgba(32, 9, 24, 0.86) 0%,
+    rgba(11, 3, 14, 0.92) 100%
+  );
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.glass-pill:hover {
+  transform: translateY(-1.5px);
+  border-color: rgba(255, 216, 180, 0.55);
+  box-shadow:
+    0 14px 36px rgba(255, 45, 108, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.glass-pill:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.glass-pill--primary {
+  border-color: rgba(255, 212, 184, 0.36);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.glass-pill--accent {
+  border-color: rgba(255, 206, 178, 0.48);
+  background: linear-gradient(
+    135deg,
+    rgba(168, 18, 64, 0.82) 0%,
+    rgba(72, 10, 36, 0.9) 100%
+  );
+  color: #ffffff;
+}
+
+.glass-pill--ghost {
+  border-color: rgba(255, 226, 238, 0.22);
+  background: rgba(12, 4, 15, 0.86);
+  color: rgba(255, 242, 246, 0.9);
+}
+
+/* ============================================================================
+   АКТ 3: ГОЛОГРАФИЧЕСКОЕ 3D-ПИСЬМО С ZENTRY-НАКЛОНОМ
+   ============================================================================ */
+.layer--letter {
+  z-index: 25;
+  justify-content: center;
+  gap: clamp(20px, 3.6vh, 32px);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.letter-perspective {
+  width: min(100%, 480px);
+  perspective: 1100px;
+  display: flex;
+  justify-content: center;
+}
+
+.letter-card {
+  --glare-x: 50%;
+  --glare-y: 20%;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: clamp(30px, 5.8vw, 44px) clamp(24px, 5.8vw, 42px);
+  border-radius: 26px;
+  background: radial-gradient(
+    130% 120% at 50% 0%,
+    rgba(72, 16, 44, 0.78) 0%,
+    rgba(16, 5, 15, 0.9) 56%,
+    rgba(8, 2, 9, 0.95) 100%
+  );
+  border: 1px solid rgba(255, 222, 198, 0.24);
+  box-shadow:
+    0 30px 85px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  text-align: center;
+  pointer-events: auto;
+  opacity: 0;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.card-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    320px circle at var(--glare-x) var(--glare-y),
+    rgba(255, 222, 192, 0.16),
+    rgba(255, 120, 165, 0.06) 42%,
+    transparent 75%
+  );
+}
+
+.letter-eyebrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: clamp(18px, 3.2vh, 28px);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--champagne-gold);
+}
+
+.eyebrow-star {
+  font-size: 0.65rem;
+  color: var(--champagne-gold);
+}
+
+.letter-lines {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(15px, 2.5vh, 21px);
+}
+
+.confession-line {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.38rem, 4.2vw, 1.82rem);
+  line-height: 1.32;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(12px);
+  will-change: opacity, filter, transform;
+}
+
+.confession-line--climax {
+  margin-top: 6px;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.8rem, 5.4vw, 2.4rem);
+  background: linear-gradient(135deg, #ffffff 0%, #ffe3be 48%, #ff9ebb 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* Кастомный курсор показывается только при реальном движении мыши (is-visible) */
+.custom-cursor {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .custom-cursor {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    margin-top: -14px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 222, 195, 0.34);
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0;
+    transition:
+      opacity 0.25s ease,
+      width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      margin 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s ease;
+    will-change: transform;
+  }
+
+  .custom-cursor.is-visible {
+    opacity: 1;
+  }
+
+  .custom-cursor.is-hover {
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    margin-top: -22px;
+    border-color: rgba(255, 217, 168, 0.68);
+  }
+}
+
+@media (max-width: 430px) {
+  .unlock-ring-btn {
+    width: 150px;
+    height: 150px;
+  }
+
+  .mode-btn {
+    font-size: 0.64rem;
+    padding: 7px 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .glass-pill {
+    padding: 11px 20px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .lang-spotlight {
+    padding: 7px 13px;
+    gap: 7px;
+  }
+
+  .spotlight-phrase {
+    font-size: 0.95rem;
+  }
+}
