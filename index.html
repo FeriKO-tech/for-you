@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#060208" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta property="og:title" content="Кое-что важное ✦" />
+    <meta property="og:description" content="Удерживай, чтобы открыть" />
+    <meta property="og:type" content="website" />
+    <title>Кое-что важное</title>
+
+    <!-- Telegram Mini App SDK (safe no-op outside Telegram) -->
+    <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+
+    <!-- Google Fonts: Cormorant Garamond + Inter + targeted subsets for CJK, Thai, Devanagari, Arabic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Inter:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400&text=%E6%84%9B%E3%81%97%E3%81%A6%E3%82%8B&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400&text=%EC%82%AC%EB%9E%91%ED%95%B4&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400&text=%E6%88%91%E7%88%B1%E4%BD%A0&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400&text=%E0%B8%89%E0%B8%B1%E0%B8%99%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B9%80%E0%B8%98%E0%B8%AD&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400&text=%E0%A4%AE%E0%A5%88%E0%A4%82%20%E0%A4%A4%E0%A5%81%E0%A4%AE%E0%A4%B8%E0%A5%87%20%E0%A4%AA%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%B0%20%E0%A4%95%E0%A4%B0%E0%A4%A4%E0%A4%BE%20%E0%A4%B9%E0%A5%82%E0%A4%81&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400&text=%D8%A3%D8%AD%D8%A8%D9%83&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-1GZV9p1c.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/gsap-DdEiTQuA.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-BSUg6Dii.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-D3A2eDCI.css">
+  </head>
+  <body>
+    <div id="app" class="app-root" data-act="1">
+      <!-- Single-Pass High-FPS WebGL Canvas -->
+      <canvas id="scene-canvas" class="scene-canvas" aria-hidden="true"></canvas>
+
+      <!-- Lightweight optical vignette (zero heavy SVG filter animations) -->
+      <div class="vignette-overlay" aria-hidden="true"></div>
+
+      <!-- Top HUD: Live Language Scanner + Sound Toggle -->
+      <header class="top-bar">
+        <div id="lang-spotlight" class="lang-spotlight" data-visible="false" aria-live="polite">
+          <span class="spotlight-dot" aria-hidden="true"></span>
+          <span id="spotlight-lang" class="spotlight-lang">РУССКИЙ</span>
+          <span class="spotlight-sep" aria-hidden="true">·</span>
+          <span id="spotlight-phrase" class="spotlight-phrase">Я тебя люблю</span>
+        </div>
+
+        <button
+          id="sound-toggle"
+          class="icon-pill"
+          type="button"
+          aria-label="Включить или выключить звук"
+          aria-pressed="false"
+          data-visible="false"
+        >
+          <svg class="icon-sound icon-sound--on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6" />
+          </svg>
+          <svg class="icon-sound icon-sound--off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <line x1="22" y1="9" x2="16" y2="15" />
+            <line x1="16" y1="9" x2="22" y2="15" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- ACT 1: Hold-to-Unlock Portal Entry -->
+      <section id="act-intro" class="layer layer--intro" aria-label="Экран входа">
+        <div class="intro-content">
+          <p id="intro-greeting" class="intro-greeting"></p>
+
+          <button
+            id="unlock-trigger"
+            class="unlock-ring-btn"
+            type="button"
+            aria-label="Удерживай, чтобы открыть"
+          >
+            <span class="unlock-halo" aria-hidden="true"></span>
+            <span class="unlock-pulse-wave" aria-hidden="true"></span>
+            <svg class="unlock-svg" viewBox="0 0 160 160" aria-hidden="true">
+              <defs>
+                <linearGradient id="ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff8eb" />
+                  <stop offset="48%" stop-color="#ff9ebb" />
+                  <stop offset="100%" stop-color="#ff1e56" />
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="80" cy="80" r="64" />
+              <circle class="ring-ambient" cx="80" cy="80" r="54" />
+              <circle
+                id="ring-progress"
+                class="ring-progress"
+                cx="80"
+                cy="80"
+                r="64"
+                stroke="url(#ring-gradient)"
+              />
+            </svg>
+            <span class="unlock-core" aria-hidden="true">
+              <svg class="unlock-heart-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45">
+                <path
+                  d="M12 20.2C12 20.2 4 14.9 4 9.1C4 6.4 6.1 4.4 8.6 4.4C10.1 4.4 11.4 5.2 12 6.3C12.6 5.2 13.9 4.4 15.4 4.4C17.9 4.4 20 6.4 20 9.1C20 14.9 12 20.2 12 20.2Z"
+                />
+              </svg>
+            </span>
+          </button>
+
+          <p id="unlock-hint" class="unlock-hint"></p>
+        </div>
+      </section>
+
+      <!-- ACT 2: Interactive 3D Morphing Universe HUD -->
+      <section id="act-heart-hud" class="layer layer--hud" aria-label="Управление 3D-сценой">
+        <div class="hud-bottom">
+          <p id="heart-gesture-hint" class="gesture-hint">Вращай · рисуй искры · коснись</p>
+
+          <!-- Active Theory / Zentry Dimensional Morph Switcher -->
+          <div id="mode-switcher" class="mode-switcher" role="group" aria-label="Форма созвездия">
+            <button class="mode-btn is-active" type="button" data-mode="0">Сердце</button>
+            <button class="mode-btn" type="button" data-mode="1">Галактика</button>
+            <button class="mode-btn" type="button" data-mode="2">Бесконечность</button>
+          </div>
+
+          <button id="btn-read-letter" class="glass-pill glass-pill--primary" type="button">
+            <span>Прочитать письмо ✦</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ACT 3: Emotional Climax (Zentry 3D Holographic Tilt Card) -->
+      <section id="act-letter" class="layer layer--letter" aria-label="Личное признание" aria-hidden="true">
+        <div class="letter-perspective">
+          <article id="letter-card" class="letter-card">
+            <div class="card-glare" aria-hidden="true"></div>
+            <div class="letter-eyebrow">
+              <span class="eyebrow-star" aria-hidden="true">✦</span>
+              <span id="letter-dedication"></span>
+              <span class="eyebrow-star" aria-hidden="true">✦</span>
+            </div>
+            <div id="letter-lines" class="letter-lines"></div>
+          </article>
+        </div>
+
+        <div class="letter-actions">
+          <button id="btn-back-heart" class="glass-pill glass-pill--ghost" type="button">
+            <span>Вернуться к сердцу</span>
+          </button>
+          <button id="btn-send-spark" class="glass-pill glass-pill--accent" type="button">
+            <span>Отправить искру ✦</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+  </body>
+</html>
